@@ -1,0 +1,26 @@
+steps:
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args: ['services', 'enable', 'apigateway.googleapis.com']
+
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args:
+      - 'api-gateway'
+      - 'api-configs'
+      - 'create'
+      - '${_API_CONFIG_NAME}-${BUILD_ID}'
+      - '--api=${_API_ID}'
+      - '--openapi-spec=${_YAML_FILE_NAME}'
+      - '--project=${PROJECT_ID}'
+
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args:
+      - 'api-gateway'
+      - 'gateways'
+      - 'update'
+      - '${_GATEWAY_ID}'
+      - '--api=${_API_ID}'
+      - '--api-config=${_API_CONFIG_NAME}-${BUILD_ID}'
+      - '--location=us-central1'
+      - '--project=${PROJECT_ID}'
+options:
+  logging: CLOUD_LOGGING_ONLY

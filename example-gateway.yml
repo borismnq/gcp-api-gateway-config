@@ -1,0 +1,326 @@
+swagger: "2.0"
+info:
+  title: Example API Gateway Configuration
+  description: |
+    This is an example API Gateway configuration demonstrating different types of endpoints,
+    HTTP methods, authentication patterns, and backend configurations for Google Cloud API Gateway.
+  version: 1.0.0
+schemes:
+  - https
+produces:
+  - application/json
+
+# Global backend configuration (can be overridden per endpoint)
+x-google-backend:
+  address: https://default-service.run.app
+  deadline: 60.0
+
+paths:
+  # ============================================================================
+  # GET ENDPOINT WITH PATH PARAMETER
+  # ============================================================================
+  /apis/v1/users/{userId}:
+    get:
+      summary: Get user by ID
+      operationId: getUserById
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://users-service.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 30.0
+      parameters:
+        - name: userId
+          in: path
+          description: Unique user identifier
+          required: true
+          type: string
+      responses:
+        '200':
+          description: User details retrieved successfully
+          schema:
+            type: object
+        '404':
+          description: User not found
+
+  # ============================================================================
+  # GET ENDPOINT WITH QUERY PARAMETERS
+  # ============================================================================
+  /apis/v1/search:
+    get:
+      summary: Search items with filters
+      operationId: searchItems
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://search-service.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 60.0
+      parameters:
+        - name: query
+          in: query
+          description: Search query string
+          required: true
+          type: string
+        - name: page
+          in: query
+          description: Page number for pagination
+          required: false
+          type: integer
+          default: 1
+        - name: limit
+          in: query
+          description: Number of items per page
+          required: false
+          type: integer
+          default: 20
+      responses:
+        '200':
+          description: Search results
+          schema:
+            type: array
+
+  # ============================================================================
+  # POST ENDPOINT (CREATE RESOURCE)
+  # ============================================================================
+  /apis/v1/items:
+    post:
+      summary: Create a new item
+      operationId: createItem
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://items-service.run.app/apis/v1/items
+        deadline: 60.0
+      responses:
+        '201':
+          description: Item created successfully
+          schema:
+            type: object
+        '400':
+          description: Invalid request body
+
+    # GET ENDPOINT (LIST RESOURCES)
+    get:
+      summary: List all items
+      operationId: listItems
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://items-service.run.app/apis/v1/items
+        deadline: 60.0
+      parameters:
+        - name: userId
+          in: query
+          description: Filter by user ID
+          required: true
+          type: string
+      responses:
+        '200':
+          description: List of items
+          schema:
+            type: array
+
+  # ============================================================================
+  # PUT ENDPOINT (UPDATE RESOURCE)
+  # ============================================================================
+  /apis/v1/items/{itemId}:
+    put:
+      summary: Update an existing item
+      operationId: updateItem
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://items-service.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 60.0
+      parameters:
+        - name: itemId
+          in: path
+          description: Item identifier
+          required: true
+          type: string
+      responses:
+        '200':
+          description: Item updated successfully
+          schema:
+            type: object
+        '404':
+          description: Item not found
+
+    # DELETE ENDPOINT
+    delete:
+      summary: Delete an item
+      operationId: deleteItem
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://items-service.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 60.0
+      parameters:
+        - name: itemId
+          in: path
+          description: Item identifier
+          required: true
+          type: string
+      responses:
+        '200':
+          description: Item deleted successfully
+        '404':
+          description: Item not found
+
+  # ============================================================================
+  # ENDPOINT WITH CONSTANT ADDRESS (No path appending)
+  # ============================================================================
+  /apis/v1/generator:
+    get:
+      summary: Generate content using AI
+      operationId: generateContent
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://ai-generator-service.run.app/apis/v1/generator
+        path_translation: CONSTANT_ADDRESS
+        deadline: 120.0
+      parameters:
+        - name: prompt
+          in: query
+          description: Generation prompt
+          required: true
+          type: string
+        - name: model
+          in: query
+          description: AI model to use
+          required: false
+          type: string
+      responses:
+        '200':
+          description: Generated content
+          schema:
+            type: string
+
+  # ============================================================================
+  # VERSIONED ENDPOINTS (v1, v2, v3)
+  # ============================================================================
+  /apis/v1/data:
+    get:
+      summary: Get data (version 1)
+      operationId: getDataV1
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://data-service.run.app/apis/v1/data
+        deadline: 60.0
+      responses:
+        '200':
+          description: Data retrieved (v1 format)
+          schema:
+            type: object
+
+  /apis/v2/data:
+    get:
+      summary: Get data (version 2 - improved)
+      operationId: getDataV2
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://data-service.run.app/apis/v2/data
+        deadline: 60.0
+      parameters:
+        - name: includeMetadata
+          in: query
+          description: Include additional metadata
+          required: false
+          type: boolean
+      responses:
+        '200':
+          description: Data retrieved (v2 format with enhancements)
+          schema:
+            type: object
+
+  # ============================================================================
+  # PUBLIC ENDPOINT (No authentication required)
+  # ============================================================================
+  /apis/v1/public/health:
+    get:
+      summary: Health check endpoint
+      operationId: healthCheck
+      # No security definition - public endpoint
+      x-google-backend:
+        address: https://health-service.run.app/health
+        deadline: 10.0
+      responses:
+        '200':
+          description: Service is healthy
+          schema:
+            type: object
+
+  # ============================================================================
+  # ENDPOINT WITH MULTIPLE QUERY PARAMETERS
+  # ============================================================================
+  /apis/v1/analytics:
+    get:
+      summary: Get analytics data
+      operationId: getAnalytics
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://analytics-service.run.app/apis/v1/analytics
+        deadline: 60.0
+      parameters:
+        - name: userId
+          in: query
+          description: User identifier
+          required: true
+          type: string
+        - name: startDate
+          in: query
+          description: Start date for analytics (ISO 8601)
+          required: true
+          type: string
+        - name: endDate
+          in: query
+          description: End date for analytics (ISO 8601)
+          required: true
+          type: string
+        - name: metric
+          in: query
+          description: Metric type to retrieve
+          required: false
+          type: string
+      responses:
+        '200':
+          description: Analytics data
+          schema:
+            type: object
+
+  # ============================================================================
+  # WEBHOOK/CALLBACK ENDPOINT (PubSub integration)
+  # ============================================================================
+  /apis/v1/webhooks/pubsub:
+    post:
+      summary: Handle PubSub messages
+      operationId: handlePubSubMessage
+      # Typically no Firebase auth for PubSub
+      x-google-backend:
+        address: https://webhook-handler-service.run.app/apis/v1/webhooks/pubsub
+        deadline: 60.0
+      responses:
+        '200':
+          description: Message processed successfully
+          schema:
+            type: object
+
+# ============================================================================
+# SECURITY DEFINITIONS
+# ============================================================================
+securityDefinitions:
+  firebase:
+    authorizationUrl: ""
+    flow: "implicit"
+    type: "oauth2"
+    # Replace 'your-project-id' with your actual Firebase project ID
+    x-google-issuer: "https://securetoken.google.com/your-project-id"
+    x-google-jwks_uri: "https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+    x-google-audiences: "your-project-id"
